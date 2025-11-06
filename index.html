@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title>Login & Chat</title>
+		<script src="/socket.io/socket.io.js"></script>
+		<style>
+			#chatSection {
+				display: none;
+			}
+		</style>
+	</head>
+	<body>
+		<!-- Login UI -->
+		<div id="loginSection">
+			<h2>Login</h2>
+			<input id="username" placeholder="Enter username" />
+			<button id="loginBtn">Login</button>
+		</div>
+
+		<!-- Chat UI -->
+		<div id="chatSection">
+			<h2>Chat Room</h2>
+			<h4 id="greeting"></h4>
+			<input id="room" placeholder="Enter room name" />
+			<button id="joinBtn">Join Room</button>
+			<video id="myVideo" width="640" height="360">
+				<source src="sample.mp4" type="video/mp4" />
+				Your browser does not support the video tag.
+			</video>
+			<br /><br />
+
+			<ul id="messages"></ul>
+			<input id="msgInput" placeholder="Type a message" />
+			<button id="sendBtn">Send</button>
+		</div>
+
+		<script>
+			const socket = io();
+
+			const loginSection = document.getElementById('loginSection');
+			const chatSection = document.getElementById('chatSection');
+			const loginBtn = document.getElementById('loginBtn');
+			const usernameInput = document.getElementById('username');
+			const greeting = document.getElementById('greeting');
+			const roomInput = document.getElementById('room');
+			const joinBtn = document.getElementById('joinBtn');
+			const msgInput = document.getElementById('msgInput');
+			const sendBtn = document.getElementById('sendBtn');
+			const messages = document.getElementById('messages');
+			const video = document.getElementById('myVideo');
+
+			video.controls = true;
+
+			let username = null;
+			let currentRoom = null;
+
+			loginBtn.addEventListener('click', () => {
+				username = usernameInput.value.trim();
+				if (!username) return;
+
+				socket.emit('login', username);
+			});
+
+			socket.on('loginSuccess', (userData) => {
+				loginSection.style.display = 'none';
+				chatSection.style.display = 'block';
+				greeting.innerText = `Welcome, ${userData.name}`;
+			});
+
+			joinBtn.addEventListener('click', () => {
+				const roomName = roomInput.value.trim();
+				if (!roomName) return;
+
+				currentRoom = roomName;
+				socket.emit('joinRoom', roomName);
+			});
+
+			sendBtn.addEventListener('click', () => {
+				const msg = msgInput.value.trim();
+				if (!msg || !currentRoom) return;
+
+				socket.emit('roomMessage', { roomName: currentRoom, msg });
+				msgInput.value = '';
+			});
+
+			video.addEventListener('play', () => {
+				if (currentRoom) {
+					socket.emit('playVideo', currentRoom);
+				}
+			});
+
+			video.addEventListener('pause', () => {
+				if (currentRoom) {
+					socket.emit('pauseVideo', currentRoom);
+				}
+			});
+
+			video.addEventListener('timeupdate', () => {
+				if (currentRoom) {
+					socket.emit('videoProgress', { roomName: currentRoom, time: video.currentTime });
+				}
+			});
+			socket.on('message', (msg) => {
+				const li = document.createElement('li');
+				li.textContent = msg;
+				messages.appendChild(li);
+			});
+
+			socket.on('pause', () => {
+				video.pause();
+			});
+
+			socket.on('play', () => {
+				video.play();
+			});
+			socket.on('videoProgress', (time) => {
+				if (Math.abs(video.currentTime - time) > 0.5) {
+					video.currentTime = time;
+				}
+			});
+		</script>
+	</body>
+</html>
