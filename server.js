@@ -8,8 +8,8 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 const users = {
-	penetrablepravin: { name: 'Pravin', score: 80 },
-	suckingsakthi: { name: 'Sakthi', score: 90 },
+	shiv: { name: 'Shiv', score: 80 },
+	sakthi: { name: 'Sakthi', score: 90 },
 };
 
 app.use(express.static(path.join(__dirname)));
