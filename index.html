@@ -75,7 +75,15 @@
 				currentRoom = roomName;
 				socket.emit('joinRoom', roomName);
 			});
+			msgInput.addEventListener('keypress', (e) => {
+				if (e.key === 'Enter') {
+					const msg = msgInput.value.trim();
+					if (!msg || !currentRoom) return;
 
+					socket.emit('roomMessage', { roomName: currentRoom, msg });
+					msgInput.value = '';
+				}
+			});
 			sendBtn.addEventListener('click', () => {
 				const msg = msgInput.value.trim();
 				if (!msg || !currentRoom) return;
